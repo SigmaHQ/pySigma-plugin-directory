@@ -71,9 +71,10 @@
             "capabilities": [
                 "event_count_correlation_conversion",
                 "value_count_correlation_conversion",
-                "temporal_correlation_conversion"
+                "temporal_correlation_conversion",
+                "ordered_temporal_correlation_conversion"
             ],
-            "pysigma-version": "~=0.11.1"
+            "pysigma-version": ">=2.0.1"
         },
         "cf14a3da-23c1-408e-90a3-03bf72ea4f0c": {
             "id": "insightidr",
@@ -83,7 +84,7 @@
             "project-url": "https://github.com/SigmaHQ/pySigma-backend-insightidr",
             "report-issue-url": "https://github.com/SigmaHQ/pySigma-backend-insightidr/issues/new",
             "state": "stable",
-            "pysigma-version": "~=0.10.1"
+            "pysigma-version": ">=2.2.0"
         },
         "f07b25e1-d066-4369-a9fb-ab3fe59f1dfe": {
             "id": "qradar",
@@ -106,9 +107,10 @@
             "capabilities": [
                 "event_count_correlation_conversion",
                 "value_count_correlation_conversion",
-                "temporal_correlation_conversion"
+                "temporal_correlation_conversion",
+                "ordered_temporal_correlation_conversion"
             ],
-            "pysigma-version": "~=0.11.3"
+            "pysigma-version": ">=2.2.0"
         },
         "e6e86698-9ee8-443f-9a22-edd1784c265b": {
             "id": "opensearch",
@@ -118,7 +120,13 @@
             "project-url": "https://github.com/SigmaHQ/pySigma-backend-opensearch",
             "report-issue-url": "https://github.com/SigmaHQ/pySigma-backend-opensearch/issues/new",
             "state": "stable",
-            "pysigma-version": "~=0.10.2"
+            "capabilities": [
+                "event_count_correlation_conversion",
+                "value_count_correlation_conversion",
+                "temporal_correlation_conversion",
+                "ordered_temporal_correlation_conversion"
+            ],
+            "pysigma-version": ">=2.2.0"
         },
         "0bcae3dd-a8fc-4c81-b0ea-203d6176d3de": {
             "id": "stix",
@@ -152,7 +160,7 @@
             "project-url": "https://github.com/SigmaHQ/pySigma-pipeline-windows",
             "report-issue-url": "https://github.com/SigmaHQ/pySigma-pipeline-windows/issues/new",
             "state": "stable",
-            "pysigma-version": "~=0.11"
+            "pysigma-version": ">=2.0"
         },
         "7b231e92-bd92-4233-9788-e80be64c2777": {
             "id": "sysmon",
@@ -162,7 +170,7 @@
             "project-url": "https://github.com/SigmaHQ/pySigma-pipeline-sysmon",
             "report-issue-url": "https://github.com/SigmaHQ/pySigma-pipeline-sysmon/issues/new",
             "state": "stable",
-            "pysigma-version": "~=0.11"
+            "pysigma-version": ">=2.0.1"
         },
         "373be3fa-ad6d-456b-a7d2-a876d87ad581": {
             "id": "crowdstrike",
@@ -172,7 +180,12 @@
             "project-url": "https://github.com/SigmaHQ/pySigma-backend-crowdstrike",
             "report-issue-url": "https://github.com/SigmaHQ/pySigma-backend-crowdstrike/issues/new",
             "state": "stable",
-            "pysigma-version": "~=0.11.13"
+            "capabilities": [
+                "event_count_correlation_conversion",
+                "value_count_correlation_conversion",
+                "temporal_correlation_conversion"
+            ],
+            "pysigma-version": ">=2.0.1"
         },
         "28c68c9f-9162-4b33-97c9-ea4a14dc93d9": {
             "id": "ossem",
@@ -182,7 +195,7 @@
             "project-url": "https://github.com/SigmaHQ/pySigma-pipeline-ossem",
             "report-issue-url": "https://github.com/SigmaHQ/pySigma-pipeline-ossem/issues/new",
             "state": "devel",
-            "pysigma-version": "~=0.8.1"
+            "pysigma-version": ">=0.8.1"
         },
         "8f2c9105-0ad4-47b0-b5e0-261feb82e219": {
             "id": "powershell",
@@ -232,7 +245,7 @@
             "project-url": "https://github.com/DataDog/pysigma-backend-datadog",
             "report-issue-url": "https://github.com/DataDog/pysigma-backend-datadog/issues/new",
             "state": "testing",
-            "pysigma-version": "~=0.11.14"
+            "pysigma-version": ">=2.2.0"
         },
         "ec5311a2-914e-4745-b622-fddcc9d2af4a": {
             "id": "dictquery",
@@ -252,7 +265,13 @@
             "project-url": "https://github.com/SigmaHQ/pySigma-backend-sqlite",
             "report-issue-url": "https://github.com/SigmaHQ/pySigma-backend-sqlite/issues/new",
             "state": "testing",
-            "pysigma-version": "~=0.11"
+            "capabilities": [
+                "event_count_correlation_conversion",
+                "value_count_correlation_conversion",
+                "temporal_correlation_conversion",
+                "ordered_temporal_correlation_conversion"
+            ],
+            "pysigma-version": ">=2.1.2"
         },
         "4083d306-59da-4d3e-a989-850d818932f7": {
             "id": "uberagent",
@@ -322,7 +341,7 @@
             "project-url": "https://github.com/SigmaHQ/pySigma-backend-surrealql",
             "report-issue-url": "https://github.com/SigmaHQ/pySigma-backend-surrealql/issues/new/choose",
             "state": "testing",
-            "pysigma-version": "~=0.11"
+            "pysigma-version": ">=2.2.0"
         },
         "2460230b-fb23-4109-9688-6e3afc67112a": {
             "id": "golangexpr",
@@ -332,7 +351,7 @@
             "project-url": "https://github.com/SigmaHQ/pySigma-backend-golangexpr",
             "report-issue-url": "https://github.com/SigmaHQ/pySigma-backend-golangexpr/issues/new/choose",
             "state": "testing",
-            "pysigma-version": "~=0.11.19"
+            "pysigma-version": ">=2.2.0"
         },
         "237738a3-7aca-4009-b75d-3ed3c931ef52": {
             "id": "ocsf",
@@ -342,7 +361,7 @@
             "project-url": "https://github.com/SigmaHQ/pySigma-pipeline-ocsf",
             "report-issue-url": "https://github.com/SigmaHQ/pySigma-pipeline-ocsf/issues/new",
             "state": "stable",
-            "pysigma-version": "~=0.11"
+            "pysigma-version": ">=2.1.2"
         },
         "db31f296-7c83-404b-8346-fb2b0ec43a58": {
             "id": "sumologic",
@@ -425,6 +444,20 @@
             "report-issue-url": "https://github.com/Nebulock-Inc/pySigma-pipeline-macos/issues/new",
             "state": "testing",
             "pysigma-version": ">=1.1.1"
+        },
+        "2b5d90da-72c2-4cd8-b701-59250f9b72fe": {
+            "id": "athena",
+            "type": "backend",
+            "description": "Amazon Athena backend for conversion into SQL queries, including correlation rules",
+            "package": "pySigma-backend-athena",
+            "project-url": "https://github.com/nsmithuk/pySigma-backend-athena",
+            "report-issue-url": "https://github.com/nsmithuk/pySigma-backend-athena/issues/new",
+            "state": "testing",
+            "capabilities": [
+                "event_count_correlation_conversion",
+                "value_count_correlation_conversion"
+            ],
+            "pysigma-version": ">=2.2.0"
         },
         "06adcbbf-247f-4544-b92c-9bee97184a5b": {
             "id": "rsigma",
