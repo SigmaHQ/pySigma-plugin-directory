@@ -74,7 +74,7 @@
                 "temporal_correlation_conversion",
                 "ordered_temporal_correlation_conversion"
             ],
-            "pysigma-version": "~=0.11.1"
+            "pysigma-version": ">=2.0.1"
         },
         "cf14a3da-23c1-408e-90a3-03bf72ea4f0c": {
             "id": "insightidr",
@@ -84,7 +84,7 @@
             "project-url": "https://github.com/SigmaHQ/pySigma-backend-insightidr",
             "report-issue-url": "https://github.com/SigmaHQ/pySigma-backend-insightidr/issues/new",
             "state": "stable",
-            "pysigma-version": "~=0.10.1"
+            "pysigma-version": ">=2.2.0"
         },
         "f07b25e1-d066-4369-a9fb-ab3fe59f1dfe": {
             "id": "qradar",
@@ -110,7 +110,7 @@
                 "temporal_correlation_conversion",
                 "ordered_temporal_correlation_conversion"
             ],
-            "pysigma-version": "~=0.11.3"
+            "pysigma-version": ">=2.2.0"
         },
         "e6e86698-9ee8-443f-9a22-edd1784c265b": {
             "id": "opensearch",
@@ -126,7 +126,7 @@
                 "temporal_correlation_conversion",
                 "ordered_temporal_correlation_conversion"
             ],
-            "pysigma-version": "~=0.10.2"
+            "pysigma-version": ">=2.2.0"
         },
         "0bcae3dd-a8fc-4c81-b0ea-203d6176d3de": {
             "id": "stix",
@@ -185,7 +185,7 @@
                 "value_count_correlation_conversion",
                 "temporal_correlation_conversion"
             ],
-            "pysigma-version": "~=0.11.13"
+            "pysigma-version": ">=2.0.1"
         },
         "28c68c9f-9162-4b33-97c9-ea4a14dc93d9": {
             "id": "ossem",
@@ -245,7 +245,7 @@
             "project-url": "https://github.com/DataDog/pysigma-backend-datadog",
             "report-issue-url": "https://github.com/DataDog/pysigma-backend-datadog/issues/new",
             "state": "testing",
-            "pysigma-version": "~=0.11.14"
+            "pysigma-version": ">=2.2.0"
         },
         "ec5311a2-914e-4745-b622-fddcc9d2af4a": {
             "id": "dictquery",
@@ -271,7 +271,7 @@
                 "temporal_correlation_conversion",
                 "ordered_temporal_correlation_conversion"
             ],
-            "pysigma-version": "~=0.11"
+            "pysigma-version": ">=2.1.2"
         },
         "4083d306-59da-4d3e-a989-850d818932f7": {
             "id": "uberagent",
@@ -341,7 +341,7 @@
             "project-url": "https://github.com/SigmaHQ/pySigma-backend-surrealql",
             "report-issue-url": "https://github.com/SigmaHQ/pySigma-backend-surrealql/issues/new/choose",
             "state": "testing",
-            "pysigma-version": "~=0.11"
+            "pysigma-version": ">=2.2.0"
         },
         "2460230b-fb23-4109-9688-6e3afc67112a": {
             "id": "golangexpr",
@@ -351,7 +351,7 @@
             "project-url": "https://github.com/SigmaHQ/pySigma-backend-golangexpr",
             "report-issue-url": "https://github.com/SigmaHQ/pySigma-backend-golangexpr/issues/new/choose",
             "state": "testing",
-            "pysigma-version": "~=0.11.19"
+            "pysigma-version": ">=2.2.0"
         },
         "237738a3-7aca-4009-b75d-3ed3c931ef52": {
             "id": "ocsf",
@@ -457,7 +457,7 @@
                 "event_count_correlation_conversion",
                 "value_count_correlation_conversion"
             ],
-            "pysigma-version": "~=2.2"
+            "pysigma-version": ">=2.2.0"
         }
     }
 }
