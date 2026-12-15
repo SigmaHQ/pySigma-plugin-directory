@@ -55,6 +55,13 @@ def rating_cell(r) -> str:
     return text
 
 
+def targets_cell(rated) -> str:
+    """Scores per target, failed targets (score 0) marked red."""
+    return " · ".join(
+        f"`{cell(target)}` {'🔴 ' if score == 0 else ''}{score:.0f}" for target, score in rated["targets"].items()
+    )
+
+
 def details(text: str) -> str:
     text = text.strip()
     if not text:
@@ -138,13 +145,13 @@ def main():
         "Performance is the conversion duration relative to a baseline conversion with pySigma's test backend in "
         f"the same environment: up to {rating.PERFORMANCE_FULL_RATIO:g}× it scores 100, decreasing to 0 at "
         f"{rating.PERFORMANCE_ZERO_RATIO:g}×. The plugin score averages the targets, each target averages its "
-        "combinations. Grades: "
+        "combinations; the scores per target are listed in the column *Targets*. Grades: "
         + ", ".join(f"{g} ≥ {limit}" for limit, g in rating.GRADES if limit)
         + ", F below. Plugins that can't be installed are rated F. Network communication during conversion "
         f"limits the grade to {rating.NETWORK_MAX_GRADE} (🌐).\n"
     )
-    out.append("| Plugin | State | Version | Rating | Score | Coverage | Working | Performance | Network | Runtime |")
-    out.append("|---|---|---|---|---|---|---|---|---|---|")
+    out.append("| Plugin | State | Version | Rating | Score | Targets | Coverage | Working | Performance | Network | Runtime |")
+    out.append("|---|---|---|---|---|---|---|---|---|---|---|")
     for r in sorted(results.values(), key=lambda r: (-r["rating"]["score"], r["id"].lower())):
         rated = r["rating"]
         install = r["install"]
@@ -152,7 +159,7 @@ def main():
         if install.get("status") != "ok" or not r["combinations"]:
             status = INSTALL_STATUS.get(install.get("status"), install.get("status"))
             out.append(
-                f"| **{cell(r['id'])}** | {r['state']} | {cell(version)} | {rating_cell(r)} | – | {status} | – | – | – "
+                f"| **{cell(r['id'])}** | {r['state']} | {cell(version)} | {rating_cell(r)} | – | – | {status} | – | – | – "
                 f"| {runtime(r.get('duration'))} |"
             )
             continue
@@ -160,7 +167,7 @@ def main():
         performance = f"{rated['performance_ratio']:.2f}×" if rated["performance_ratio"] is not None else "–"
         out.append(
             f"| **{cell(r['id'])}** | {r['state']} | {cell(version)} | {rating_cell(r)} | {rated['score']:.0f} "
-            f"| {coverage} | {rated['working']}/{rated['combinations']} | {performance} "
+            f"| {targets_cell(rated)} | {coverage} | {rated['working']}/{rated['combinations']} | {performance} "
             f"| {'🌐 **yes**' if rated['network'] else 'no'} | {runtime(r.get('duration'))} |"
         )
     out.append("")

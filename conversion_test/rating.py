@@ -58,7 +58,7 @@ def rate_plugin(result) -> dict:
     combos = result.get("combinations", [])
     if result.get("install", {}).get("status") != "ok" or not combos:
         return {"score": 0.0, "grade": "F", "capped": False, "network": False, "coverage": None,
-                "working": 0, "combinations": len(combos), "performance_ratio": None}
+                "working": 0, "combinations": len(combos), "performance_ratio": None, "targets": {}}
 
     baseline = (result.get("baseline") or {}).get("duration")
     targets = {}
@@ -66,6 +66,7 @@ def rate_plugin(result) -> dict:
         combo["performance_ratio"] = performance_ratio(combo["duration"], baseline) if combo["status"] == "ok" else None
         combo["score"] = round(combination_score(combo, baseline), 1)
         targets.setdefault(combo["target"], []).append(combo["score"])
+    target_scores = {target: round(statistics.mean(scores), 1) for target, scores in sorted(targets.items())}
     score = statistics.mean(statistics.mean(scores) for scores in targets.values())
 
     working = [c for c in combos if c["status"] == "ok"]
@@ -84,4 +85,5 @@ def rate_plugin(result) -> dict:
         "working": len(working),
         "combinations": len(combos),
         "performance_ratio": round(statistics.median(ratios), 2) if ratios else None,
+        "targets": target_scores,
     }
