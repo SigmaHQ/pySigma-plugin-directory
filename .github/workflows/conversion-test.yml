@@ -1,0 +1,141 @@
+name: Plugin Conversion Test
+on:
+  schedule:
+    - cron: '17 3 * * 1' # weekly on Monday
+  workflow_dispatch:
+    inputs:
+      plugins:
+        description: 'Comma-separated plugin identifiers to test (empty: all plugins except broken ones)'
+        required: false
+        default: ''
+      sigma-cli:
+        description: 'pip requirement specifier for Sigma CLI'
+        required: false
+        default: 'sigma-cli'
+      rule-dirs:
+        description: 'Space-separated rule directories from the SigmaHQ repository'
+        required: false
+        default: 'rules rules-emerging-threats rules-threat-hunting rules-compliance'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+env:
+  SIGMA_CLI: ${{ inputs.sigma-cli || 'sigma-cli' }}
+  RULE_DIRS: ${{ inputs.rule-dirs || 'rules rules-emerging-threats rules-threat-hunting rules-compliance' }}
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      plugins: ${{ steps.plugins.outputs.plugins }}
+      plugin-list: ${{ steps.plugins.outputs.plugin-list }}
+      rules-revision: ${{ steps.rules.outputs.revision }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Select plugins
+        id: plugins
+        env:
+          PLUGINS: ${{ inputs.plugins }}
+        run: |
+          python - <<'EOF' >> "$GITHUB_OUTPUT"
+          import json, os
+          directory = json.load(open("pySigma-plugins-v1.json"))["plugins"]
+          selected = [p.strip() for p in os.environ.get("PLUGINS", "").split(",") if p.strip()]
+          if selected:
+              unknown = set(selected) - {p["id"] for p in directory.values()}
+              if unknown:
+                  raise SystemExit(f"Unknown plugins: {', '.join(sorted(unknown))}")
+              plugins = selected
+          else:
+              plugins = sorted(p["id"] for p in directory.values() if p["state"] != "broken")
+          print(f"plugins={json.dumps(plugins)}")
+          print(f"plugin-list={','.join(plugins)}")
+          EOF
+      - name: Determine SigmaHQ rule repository revision
+        id: rules
+        run: echo "revision=$(git ls-remote https://github.com/SigmaHQ/sigma.git HEAD | awk '$2 == "HEAD" {print $1}')" >> "$GITHUB_OUTPUT"
+
+  test:
+    needs: prepare
+    name: test (${{ matrix.plugin }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        plugin: ${{ fromJSON(needs.prepare.outputs.plugins) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: directory
+      - name: Check out SigmaHQ rules
+        env:
+          REVISION: ${{ needs.prepare.outputs.rules-revision }}
+        run: |
+          git clone --quiet --filter=blob:none --no-checkout https://github.com/SigmaHQ/sigma.git sigma
+          git -C sigma sparse-checkout set $RULE_DIRS
+          git -C sigma checkout --quiet "$REVISION"
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Install strace
+        run: sudo apt-get update -q && sudo apt-get install -y -q strace
+      - name: Run conversion test
+        run: |
+          rules=()
+          for d in $RULE_DIRS; do rules+=("sigma/$d"); done
+          python directory/conversion_test/run_plugin_test.py "${{ matrix.plugin }}" "${rules[@]}" \
+            --directory directory/pySigma-plugins-v1.json \
+            --sigma-cli "$SIGMA_CLI" \
+            --work-dir "$RUNNER_TEMP/work" \
+            --results-dir results
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: result-${{ matrix.plugin }}
+          path: results
+          retention-days: 30
+
+  report:
+    needs: [prepare, test]
+    if: always() && needs.prepare.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Download results
+        uses: actions/download-artifact@v4
+        with:
+          pattern: result-*
+          path: results
+      - name: Generate report
+        run: |
+          python conversion_test/generate_report.py results \
+            --output report.md \
+            --json-output report.json \
+            --directory pySigma-plugins-v1.json \
+            --plugins "${{ needs.prepare.outputs.plugin-list }}" \
+            --rules-revision "${{ needs.prepare.outputs.rules-revision }}" \
+            --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload report
+        uses: actions/upload-artifact@v4
+        with:
+          name: conversion-test-report
+          path: |
+            report.md
+            report.json
+          retention-days: 90
