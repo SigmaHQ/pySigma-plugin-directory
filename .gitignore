@@ -1,1 +1,6 @@
 venv/
+work/
+results/
+report.md
+report.json
+__pycache__/

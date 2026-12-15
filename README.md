@@ -105,3 +105,32 @@ anymore and will be removed in version 2 of the plugin directory.
 * [pySigma backend and pipeline cookiecutter template](https://github.com/SigmaHQ/cookiecutter-pySigma-backend/) for
   starting new projects.
 * Micah Babinski's great [blog post about developing a backend](https://micahbabinski.medium.com/creating-a-sigma-backend-for-fun-and-no-profit-ed16d20da142).
+## Plugin Conversion Test
+
+The workflow [Plugin Conversion Test](.github/workflows/conversion-test.yml) runs weekly on Friday evening, in pull requests
+(see below) and manually via *workflow dispatch*. It tests each plugin from the directory (except plugins in state
+`broken`):
+
+1. A fresh virtual environment with the current Sigma CLI is created for each plugin, so plugins can't influence each
+   other by their dependencies.
+2. The plugin is installed with `sigma plugin install`, but with the plugin directory from this repository instead of the
+   published one.
+3. The rules of the [SigmaHQ rule repository](https://github.com/SigmaHQ/sigma) are converted with each combination of
+   backend and processing pipeline provided by the plugin with `sigma convert --skip-unsupported`. Pipeline-only plugins
+   are tested with pySigma's built-in test backend.
+4. A conversion is successful if Sigma CLI doesn't fail and produces output on standard output or as file. Further, it
+   is checked if any network communication takes place during conversion with strace and a Python audit hook.
+
+In pull requests, only plugins that are added or whose entry was changed are tested, except plugins in state
+`orphaned`. If a pull request only changes the
+test itself, it is checked with a single plugin.
+
+In pull requests, the test job of a plugin fails if the plugin can't be installed, a conversion fails or produces no
+output, or network communication is detected. In scheduled and manual runs, failing plugins are only reflected in the
+report. The report is shown in the summary of the workflow run and is available as artifact. The test can also be run locally:
+
+```bash
+git clone https://github.com/SigmaHQ/sigma.git
+python conversion_test/run_plugin_test.py splunk sigma/rules
+python conversion_test/generate_report.py results
+```
