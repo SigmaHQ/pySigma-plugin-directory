@@ -70,7 +70,11 @@ Each of these sections is another map that maps an identifier to the plugin spec
 * *package* is a pip package specifier. Most useful are PyPI package names like `pySigma-backend-splunk` and `git+https`
   URLs that contain a Git repository URL with a branch specifier. A PyPI package should be preferred because plugins
   only available via Git repositories have certain restricitons that can make the integration of a plugin into a script
-  impossible.
+  impossible. A PyPI package name can contain [extras](https://packaging.python.org/en/latest/specifications/dependency-specifiers/#extras)
+  if the plugin requires optional dependencies, e.g. `pySigma-backend-example[engine]`. Version specifiers and
+  environment markers are not allowed, because the plugin version compatible with the used pySigma version is determined
+  by pySigma. Extras are supported by pySigma from version 2.5.0, older versions consider such
+  plugins as incompatible.
 * *project-url* is a URL to a project package. If the plugin source code is hosted on GitHub it is a good choice for
   this attribute.
 * *report-issue-url* is a URL for reporting issues for the plugin. For projects hosted on GitHub or similar platforms

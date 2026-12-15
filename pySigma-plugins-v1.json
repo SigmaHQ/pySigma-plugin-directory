@@ -463,7 +463,7 @@
             "id": "rsigma",
             "type": "backend",
             "description": "RSigma backend converting rules into RSigma IR JSON documents for the RSigma evaluation and correlation engine",
-            "package": "pysigma-backend-rsigma",
+            "package": "pysigma-backend-rsigma[engine]",
             "project-url": "https://github.com/timescale/rsigma",
             "report-issue-url": "https://github.com/timescale/rsigma/issues/new",
             "state": "testing",
