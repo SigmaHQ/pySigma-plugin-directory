@@ -120,8 +120,9 @@ The workflow [Plugin Conversion Test](.github/workflows/conversion-test.yml) run
 2. The plugin is installed with `sigma plugin install`, but with the plugin directory from this repository instead of the
    published one.
 3. The rules of the [SigmaHQ rule repository](https://github.com/SigmaHQ/sigma) are converted with each combination of
-   backend and processing pipeline provided by the plugin with `sigma convert --skip-unsupported`. Pipeline-only plugins
-   are tested with pySigma's built-in test backend.
+   backend and processing pipeline provided by the plugin with `sigma convert --skip-unsupported`. Pipelines that a
+   backend already applies by itself as backend processing pipeline are not passed again with `-p` for this backend,
+   because they would be applied twice. Pipeline-only plugins are tested with pySigma's built-in test backend.
 4. A conversion is successful if Sigma CLI doesn't fail and produces output on standard output or as file. Further, it
    is checked if any network communication takes place during conversion with strace and a Python audit hook.
 

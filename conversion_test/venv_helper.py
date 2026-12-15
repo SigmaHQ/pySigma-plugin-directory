@@ -6,7 +6,9 @@ Sub-commands:
   command of Sigma CLI, but with the plugin directory loaded from a local file instead of the
   published directory on GitHub. This tests the directory as it is in the checked out revision.
 * ``discover <output.json>``: writes all installed backends (targets) and processing pipelines
-  together with the metadata required to build backend/pipeline combinations.
+  together with the metadata required to build backend/pipeline combinations. For each backend
+  the pipelines it already applies by itself as ``backend_processing_pipeline`` are listed, so
+  they aren't passed a second time with ``-p``.
 * ``install-test-backend``: registers pySigma's built-in text query test backend as conversion
   target ``plugin_conversion_test``. It is used to exercise pipeline-only plugins.
 """
@@ -36,11 +38,37 @@ def install(directory_path: str, plugin_uuid: str) -> None:
     main()
 
 
+def backend_pipelines(backend, pipelines: dict) -> list:
+    """Return identifiers of the installed pipelines that are equal to the backend processing
+    pipeline of the backend. The backend applies this pipeline anyway, passing it again with
+    ``-p`` would apply it twice."""
+    backend_pipeline = getattr(backend, "backend_processing_pipeline", None)
+    if backend_pipeline is None or not getattr(backend_pipeline, "items", None):
+        return []
+    matches = []
+    for identifier, pipeline in pipelines.items():
+        try:
+            if pipeline == backend_pipeline:
+                matches.append(identifier)
+        except Exception:
+            continue
+    return sorted(matches)
+
+
 def discover(output_path: str) -> None:
     from sigma.plugins import InstalledSigmaPlugins
 
     plugins = InstalledSigmaPlugins.autodiscover(include_validators=False)
     resolver = plugins.get_pipeline_resolver()
+
+    pipelines = {}
+    pipeline_objects = {}
+    for identifier, pipeline in resolver.list_pipelines():
+        pipeline_objects[identifier] = pipeline
+        pipelines[identifier] = {
+            "name": str(pipeline.name),
+            "allowed_backends": sorted(pipeline.allowed_backends),
+        }
 
     targets = {}
     for identifier, backend in plugins.backends.items():
@@ -49,13 +77,7 @@ def discover(output_path: str) -> None:
             "requires_pipeline": bool(getattr(backend, "requires_pipeline", False)),
             "formats": sorted(getattr(backend, "formats", {}).keys()),
             "module": backend.__module__,
-        }
-
-    pipelines = {}
-    for identifier, pipeline in resolver.list_pipelines():
-        pipelines[identifier] = {
-            "name": str(pipeline.name),
-            "allowed_backends": sorted(pipeline.allowed_backends),
+            "backend_pipelines": backend_pipelines(backend, pipeline_objects),
         }
 
     packages = {}

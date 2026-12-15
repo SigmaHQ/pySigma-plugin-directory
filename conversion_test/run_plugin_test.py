@@ -294,10 +294,16 @@ class PluginTest:
         pipelines = self.discovery["pipelines"]
         combos = []
         for target, info in sorted(targets.items()):
+            # Pipelines the backend already applies as backend processing pipeline are not passed
+            # again with -p, as they would be applied twice.
+            backend_pipelines = set(info.get("backend_pipelines", []))
+            if backend_pipelines:
+                log(f"Target {target} applies {', '.join(sorted(backend_pipelines))} itself, not passed with -p")
             usable = [
                 p
                 for p, pinfo in sorted(pipelines.items())
-                if not pinfo["allowed_backends"] or target in pinfo["allowed_backends"]
+                if (not pinfo["allowed_backends"] or target in pinfo["allowed_backends"])
+                and p not in backend_pipelines
             ]
             if not info["requires_pipeline"]:
                 combos.append({"target": target, "pipeline": None})
