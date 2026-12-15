@@ -2,6 +2,11 @@ name: Plugin Conversion Test
 on:
   schedule:
     - cron: '30 19 * * 5' # Fridays 20:30 CET (21:30 CEST), cron is in UTC
+  pull_request:
+    paths:
+      - 'pySigma-plugins-v1.json'
+      - 'conversion_test/**'
+      - '.github/workflows/conversion-test.yml'
   workflow_dispatch:
     inputs:
       plugins:
@@ -21,8 +26,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}
-  cancel-in-progress: false
+  # Pull requests run independently of the scheduled test and cancel outdated runs of themselves.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || 'full' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   SIGMA_CLI: ${{ inputs.sigma-cli || 'sigma-cli' }}
@@ -42,27 +48,29 @@ jobs:
         id: plugins
         env:
           PLUGINS: ${{ inputs.plugins }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          python - <<'EOF' >> "$GITHUB_OUTPUT"
-          import json, os
-          directory = json.load(open("pySigma-plugins-v1.json"))["plugins"]
-          selected = [p.strip() for p in os.environ.get("PLUGINS", "").split(",") if p.strip()]
-          if selected:
-              unknown = set(selected) - {p["id"] for p in directory.values()}
-              if unknown:
-                  raise SystemExit(f"Unknown plugins: {', '.join(sorted(unknown))}")
-              plugins = selected
-          else:
-              plugins = sorted(p["id"] for p in directory.values() if p["state"] != "broken")
-          print(f"plugins={json.dumps(plugins)}")
-          print(f"plugin-list={','.join(plugins)}")
-          EOF
+          args=(pySigma-plugins-v1.json --plugins "$PLUGINS")
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            # Pull requests: only test added or changed plugins. If only the test itself was
+            # changed, a smoke test with a single plugin checks that it still works.
+            git fetch --quiet --depth=1 origin "$BASE_SHA"
+            git show "$BASE_SHA:pySigma-plugins-v1.json" > "$RUNNER_TEMP/base-directory.json" || true
+            args+=(--base-directory "$RUNNER_TEMP/base-directory.json" --smoke-test splunk)
+            if git diff --quiet "$BASE_SHA" HEAD -- conversion_test .github/workflows/conversion-test.yml; then
+              echo "Conversion test unchanged"
+            else
+              args+=(--test-changed)
+            fi
+          fi
+          python conversion_test/select_plugins.py "${args[@]}" >> "$GITHUB_OUTPUT"
       - name: Determine SigmaHQ rule repository revision
         id: rules
         run: echo "revision=$(git ls-remote https://github.com/SigmaHQ/sigma.git HEAD | awk '$2 == "HEAD" {print $1}')" >> "$GITHUB_OUTPUT"
 
   test:
     needs: prepare
+    if: needs.prepare.outputs.plugins != '[]'
     name: test (${{ matrix.plugin }})
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -108,7 +116,7 @@ jobs:
 
   report:
     needs: [prepare, test]
-    if: always() && needs.prepare.result == 'success'
+    if: always() && needs.prepare.result == 'success' && needs.prepare.outputs.plugins != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

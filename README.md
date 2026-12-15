@@ -107,8 +107,9 @@ anymore and will be removed in version 2 of the plugin directory.
 * Micah Babinski's great [blog post about developing a backend](https://micahbabinski.medium.com/creating-a-sigma-backend-for-fun-and-no-profit-ed16d20da142).
 ## Plugin Conversion Test
 
-The workflow [Plugin Conversion Test](.github/workflows/conversion-test.yml) runs weekly on Friday evening (and manually
-via *workflow dispatch*) and tests each plugin from the directory (except plugins in state `broken`):
+The workflow [Plugin Conversion Test](.github/workflows/conversion-test.yml) runs weekly on Friday evening, in pull requests
+(see below) and manually via *workflow dispatch*. It tests each plugin from the directory (except plugins in state
+`broken`):
 
 1. A fresh virtual environment with the current Sigma CLI is created for each plugin, so plugins can't influence each
    other by their dependencies.
@@ -119,6 +120,9 @@ via *workflow dispatch*) and tests each plugin from the directory (except plugin
    are tested with pySigma's built-in test backend.
 4. A conversion is successful if Sigma CLI doesn't fail and produces output on standard output or as file. Further, it
    is checked if any network communication takes place during conversion with strace and a Python audit hook.
+
+In pull requests, only plugins that are added or whose entry was changed are tested. If a pull request only changes the
+test itself, it is checked with a single plugin.
 
 The test jobs don't fail if a plugin fails, the results are only reflected in the report. The report is shown in the
 summary of the workflow run and is available as artifact. The test can also be run locally:
