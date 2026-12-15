@@ -73,7 +73,7 @@ Each of these sections is another map that maps an identifier to the plugin spec
   impossible. A PyPI package name can contain [extras](https://packaging.python.org/en/latest/specifications/dependency-specifiers/#extras)
   if the plugin requires optional dependencies, e.g. `pySigma-backend-example[engine]`. Version specifiers and
   environment markers are not allowed, because the plugin version compatible with the used pySigma version is determined
-  by pySigma. Extras are supported by pySigma from version 2.5.0 (TODO: adjust to release), older versions consider such
+  by pySigma. Extras are supported by pySigma from version 2.5.0, older versions consider such
   plugins as incompatible.
 * *project-url* is a URL to a project package. If the plugin source code is hosted on GitHub it is a good choice for
   this attribute.
