@@ -121,6 +121,11 @@ The workflow [Plugin Conversion Test](.github/workflows/conversion-test.yml) run
 4. A conversion is successful if Sigma CLI doesn't fail and produces output on standard output or as file. Further, it
    is checked if any network communication takes place during conversion with strace and a Python audit hook.
 
+Each plugin is rated with a grade from A to F based on the converted rules (coverage), failed backend/pipeline
+combinations and the conversion performance relative to a baseline conversion with pySigma's test backend. Network
+communication limits the grade to D. The rating is described in [`conversion_test/rating.py`](conversion_test/rating.py).
+The report further contains the runtime of each plugin test.
+
 In pull requests, only plugins that are added or whose entry was changed are tested, except plugins in state
 `orphaned`. If a pull request only changes the
 test itself, it is checked with a single plugin.
