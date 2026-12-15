@@ -80,6 +80,15 @@ def count_rules(inputs) -> set:
     return rules
 
 
+def warm_up(rules: set) -> None:
+    """Read all rule files once, so the first conversion isn't slowed down by a cold file cache."""
+    for rule in rules:
+        try:
+            pathlib.Path(rule).read_bytes()
+        except OSError:
+            pass
+
+
 def parse_ignored_errors(stderr_path: pathlib.Path, rules: set):
     """Parse the 'Ignored errors' section printed by sigma convert --skip-unsupported. Returns
     the set of rule files that failed and a dict of error message -> count."""
@@ -299,35 +308,55 @@ class PluginTest:
 
         if not targets and pipelines:
             # Pipeline-only plugin: use pySigma's built-in test backend as neutral target.
-            log("Pipeline-only plugin: registering pySigma test backend as conversion target")
-            env = self.environment()
-            python = str(self.venv_bin / "python")
-            run(
-                [python, "-I", str(HERE / "venv_helper.py"), "install-test-backend"],
-                self.logs / "install-test-backend.log",
-                env,
-            )
-            # Sigma CLI derives the target identifier from the backend class, so look it up.
-            discovery_file = self.logs / "discovery-test-backend.json"
-            run(
-                [python, "-I", str(HERE / "venv_helper.py"), "discover", str(discovery_file)],
-                self.logs / "discover-test-backend.log",
-                env,
-            )
-            try:
-                test_targets = json.loads(discovery_file.read_text(encoding="utf-8"))["targets"]
-            except (FileNotFoundError, json.JSONDecodeError):
-                test_targets = {}
-            test_target = next(
-                (t for t, info in test_targets.items() if info["module"].startswith("sigma.backends.test")),
-                None,
-            )
+            log("Pipeline-only plugin: using pySigma test backend as conversion target")
+            test_target = self.test_backend_target()
             if test_target is None:
-                log("Test backend could not be registered")
                 return []
             for p in sorted(pipelines):
                 combos.append({"target": test_target, "pipeline": p, "disable_pipeline_check": True, "test_backend": True})
         return combos
+
+    def test_backend_target(self):
+        """Register pySigma's built-in test backend as conversion target and return its identifier.
+        It is used as target for pipeline-only plugins and for the baseline conversion."""
+        if hasattr(self, "_test_target"):
+            return self._test_target
+        env = self.environment()
+        python = str(self.venv_bin / "python")
+        run(
+            [python, "-I", str(HERE / "venv_helper.py"), "install-test-backend"],
+            self.logs / "install-test-backend.log",
+            env,
+        )
+        # Sigma CLI derives the target identifier from the backend class, so look it up.
+        discovery_file = self.logs / "discovery-test-backend.json"
+        run(
+            [python, "-I", str(HERE / "venv_helper.py"), "discover", str(discovery_file)],
+            self.logs / "discover-test-backend.log",
+            env,
+        )
+        try:
+            test_targets = json.loads(discovery_file.read_text(encoding="utf-8"))["targets"]
+        except (FileNotFoundError, json.JSONDecodeError):
+            test_targets = {}
+        self._test_target = next(
+            (t for t, info in test_targets.items() if info["module"].startswith("sigma.backends.test")),
+            None,
+        )
+        if self._test_target is None:
+            log("Test backend could not be registered")
+        return self._test_target
+
+    def baseline(self) -> dict:
+        """Convert the rules with pySigma's test backend in the same environment. The duration of
+        this conversion is the reference for the performance rating of the plugin's conversions,
+        which makes it independent from the speed of the machine."""
+        target = self.test_backend_target()
+        if target is None:
+            return {"status": "unavailable", "duration": None}
+        log("Baseline conversion with pySigma test backend")
+        result = self.convert({"target": target, "pipeline": None}, name="baseline")
+        return {"status": result["status"], "duration": result["duration"] if result["status"] == "ok" else None}
 
     def install_netmon(self) -> None:
         site_packages = subprocess.check_output(
@@ -337,8 +366,8 @@ class PluginTest:
         shutil.copy(HERE / "sigma_netmon.py", pathlib.Path(site_packages) / "sigma_netmon.py")
         (pathlib.Path(site_packages) / "zz_sigma_netmon.pth").write_text("import sigma_netmon\n", encoding="utf-8")
 
-    def convert(self, combo) -> dict:
-        name = combo["target"] + ("+" + combo["pipeline"] if combo["pipeline"] else "")
+    def convert(self, combo, name=None) -> dict:
+        name = name or combo["target"] + ("+" + combo["pipeline"] if combo["pipeline"] else "")
         safe_name = re.sub(r"[^A-Za-z0-9_.+-]", "_", name)
         cwd = self.work / "runs" / safe_name
         cwd.mkdir(parents=True)
@@ -417,6 +446,7 @@ class PluginTest:
         return result
 
     def run(self) -> bool:
+        start = time.monotonic()
         self.strace = shutil.which("strace") if not self.args.no_strace else None
         if self.strace is None:
             log("strace not available: network detection limited to Python audit hook")
@@ -425,12 +455,16 @@ class PluginTest:
         log(f"{len(self.rules)} rule files in {', '.join(self.args.rules)}")
 
         ok = self.setup()
+        self.result["install"]["duration"] = round(time.monotonic() - start, 1)
         if ok:
             self.install_netmon()
             combos = self.combinations()
             if not combos:
                 self.result["install"]["status"] = "nothing-to-test"
                 ok = False
+            else:
+                warm_up(self.rules)
+                self.result["baseline"] = self.baseline()
             for combo in combos:
                 result = self.convert(combo)
                 self.result["combinations"].append(result)
@@ -438,6 +472,7 @@ class PluginTest:
         else:
             log(f"Setup failed: {self.result['install']['status']}\n{self.result['install'].get('log', '')}")
         self.result["success"] = ok
+        self.result["duration"] = round(time.monotonic() - start, 1)
         self.save()
         if not self.args.keep_venv:
             shutil.rmtree(self.work, ignore_errors=True)

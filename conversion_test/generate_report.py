@@ -7,6 +7,8 @@ import html
 import json
 import pathlib
 
+import rating
+
 STATUS_ICONS = {
     "ok": "✅ ok",
     "empty": "⚠️ empty output",
@@ -33,6 +35,24 @@ def network_cell(combo) -> str:
     targets = [e["target"] for e in combo["network_events"] if e["event"] not in ("subprocess.Popen", "os.system")]
     targets = targets or combo["network_destinations"]
     return "🌐 **yes**: " + ", ".join(f"`{cell(t)}`" for t in targets[:3])
+
+
+def runtime(seconds) -> str:
+    if seconds is None:
+        return "–"
+    minutes, seconds = divmod(round(seconds), 60)
+    return f"{minutes}:{seconds:02d} min" if minutes else f"{seconds} s"
+
+
+GRADE_ICONS = {"A": "🟢", "B": "🟢", "C": "🟡", "D": "🟠", "F": "🔴"}
+
+
+def rating_cell(r) -> str:
+    rated = r["rating"]
+    text = f"{GRADE_ICONS[rated['grade']]} **{rated['grade']}**"
+    if rated["capped"]:
+        text += " 🌐"
+    return text
 
 
 def details(text: str) -> str:
@@ -75,6 +95,9 @@ def main():
                     "package": plugin["package"], "install": {"status": "missing"}, "combinations": [], "success": False,
                 }
 
+    for r in results.values():
+        r["rating"] = rating.rate_plugin(r)
+
     combos = [c for r in results.values() for c in r["combinations"]]
     ok_combos = [c for c in combos if c["status"] == "ok"]
     network_combos = [c for c in combos if c["network"]]
@@ -104,6 +127,42 @@ def main():
     out.append(f"| Backend/pipeline combinations | {len(combos)} |")
     out.append(f"| Combinations working | {len(ok_combos)} |")
     out.append(f"| Combinations with network communication | {len(network_combos)} |")
+    grades = [r["rating"]["grade"] for r in results.values()]
+    out.append(f"| Ratings | {', '.join(f'{g}: {grades.count(g)}' for g in rating.GRADE_ORDER)} |")
+    out.append("")
+
+    out.append("## Plugin ratings\n")
+    out.append(
+        "Each backend/pipeline combination scores 0 to 100: failed combinations score 0, working ones "
+        f"{rating.WEIGHT_COVERAGE:.0%} coverage (converted rules) and {rating.WEIGHT_PERFORMANCE:.0%} performance. "
+        "Performance is the conversion duration relative to a baseline conversion with pySigma's test backend in "
+        f"the same environment: up to {rating.PERFORMANCE_FULL_RATIO:g}× it scores 100, decreasing to 0 at "
+        f"{rating.PERFORMANCE_ZERO_RATIO:g}×. The plugin score averages the targets, each target averages its "
+        "combinations. Grades: "
+        + ", ".join(f"{g} ≥ {limit}" for limit, g in rating.GRADES if limit)
+        + ", F below. Plugins that can't be installed are rated F. Network communication during conversion "
+        f"limits the grade to {rating.NETWORK_MAX_GRADE} (🌐).\n"
+    )
+    out.append("| Plugin | State | Version | Rating | Score | Coverage | Working | Performance | Network | Runtime |")
+    out.append("|---|---|---|---|---|---|---|---|---|---|")
+    for r in sorted(results.values(), key=lambda r: (-r["rating"]["score"], r["id"].lower())):
+        rated = r["rating"]
+        install = r["install"]
+        version = install.get("plugin-version") or ""
+        if install.get("status") != "ok" or not r["combinations"]:
+            status = INSTALL_STATUS.get(install.get("status"), install.get("status"))
+            out.append(
+                f"| **{cell(r['id'])}** | {r['state']} | {cell(version)} | {rating_cell(r)} | – | {status} | – | – | – "
+                f"| {runtime(r.get('duration'))} |"
+            )
+            continue
+        coverage = f"{rated['coverage']:.1f} %" if rated["coverage"] is not None else "–"
+        performance = f"{rated['performance_ratio']:.2f}×" if rated["performance_ratio"] is not None else "–"
+        out.append(
+            f"| **{cell(r['id'])}** | {r['state']} | {cell(version)} | {rating_cell(r)} | {rated['score']:.0f} "
+            f"| {coverage} | {rated['working']}/{rated['combinations']} | {performance} "
+            f"| {'🌐 **yes**' if rated['network'] else 'no'} | {runtime(r.get('duration'))} |"
+        )
     out.append("")
 
     out.append("## Results\n")
@@ -111,22 +170,25 @@ def main():
         "Converted rules are the percentage of all rule files that were not reported as failed by Sigma CLI. "
         "Pipeline-only plugins are tested with pySigma's built-in test backend (`text_query_test`).\n"
     )
-    out.append("| Plugin | State | Version | Target | Pipeline | Result | Converted rules | Network | Duration |")
-    out.append("|---|---|---|---|---|---|---|---|---|")
+    out.append("| Plugin | State | Version | Target | Pipeline | Result | Converted rules | Network | Duration | Score |")
+    out.append("|---|---|---|---|---|---|---|---|---|---|")
     for plugin_id in sorted(results, key=str.lower):
         r = results[plugin_id]
         install = r["install"]
         version = install.get("plugin-version") or ""
         if install.get("status") != "ok" or not r["combinations"]:
             status = INSTALL_STATUS.get(install.get("status"), install.get("status"))
-            out.append(f"| **{cell(plugin_id)}** | {r['state']} | {cell(version)} | – | – | {status} | – | – | – |")
+            out.append(f"| **{cell(plugin_id)}** | {r['state']} | {cell(version)} | – | – | {status} | – | – | – | 0 |")
             continue
         for c in r["combinations"]:
             pipeline = c["pipeline"] or ("*(without pipeline)*" if c.get("without_pipeline") else "*(none)*")
             percent = f"{c['converted_percent']:.1f} %" if c["converted_percent"] is not None else "–"
+            duration = f"{c['duration']:.0f} s"
+            if c.get("performance_ratio") is not None:
+                duration += f" ({c['performance_ratio']:.2f}×)"
             out.append(
                 f"| **{cell(plugin_id)}** | {r['state']} | {cell(version)} | `{cell(c['target'])}` | {cell(pipeline) if not c['pipeline'] else '`' + cell(pipeline) + '`'} "
-                f"| {STATUS_ICONS.get(c['status'], c['status'])} | {percent} | {network_cell(c)} | {c['duration']:.0f} s |"
+                f"| {STATUS_ICONS.get(c['status'], c['status'])} | {percent} | {network_cell(c)} | {duration} | {c['score']:.0f} |"
             )
     out.append("")
 
