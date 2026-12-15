@@ -3,8 +3,9 @@
 
 * With --plugins, the given plugin identifiers are selected.
 * With --base-directory (pull requests), only plugins that were added or whose entry was changed
-  compared to the base plugin directory are selected. If no plugin was changed, but the test itself
-  (--test-changed), the plugins given with --smoke-test are selected to check the test.
+  compared to the base plugin directory are selected, except orphaned plugins. If no plugin was
+  changed, but the test itself (--test-changed), the plugins given with --smoke-test are selected
+  to check the test.
 * Otherwise, all plugins are selected.
 
 Plugins in state broken are never selected automatically. The result is printed as GitHub Actions
@@ -21,11 +22,15 @@ def load(path: str) -> dict:
         return json.load(f)["plugins"]
 
 
+# Plugin states that are not tested in pull requests, e.g. when a plugin is marked as orphaned.
+PULL_REQUEST_SKIPPED_STATES = {"broken", "orphaned"}
+
+
 def changed_plugins(directory: dict, base: dict) -> list:
     return sorted(
         plugin["id"]
         for uuid, plugin in directory.items()
-        if base.get(uuid) != plugin and plugin["state"] != "broken"
+        if base.get(uuid) != plugin and plugin["state"] not in PULL_REQUEST_SKIPPED_STATES
     )
 
 

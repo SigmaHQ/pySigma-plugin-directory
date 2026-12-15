@@ -121,7 +121,8 @@ The workflow [Plugin Conversion Test](.github/workflows/conversion-test.yml) run
 4. A conversion is successful if Sigma CLI doesn't fail and produces output on standard output or as file. Further, it
    is checked if any network communication takes place during conversion with strace and a Python audit hook.
 
-In pull requests, only plugins that are added or whose entry was changed are tested. If a pull request only changes the
+In pull requests, only plugins that are added or whose entry was changed are tested, except plugins in state
+`orphaned`. If a pull request only changes the
 test itself, it is checked with a single plugin.
 
 In pull requests, the test job of a plugin fails if the plugin can't be installed, a conversion fails or produces no
