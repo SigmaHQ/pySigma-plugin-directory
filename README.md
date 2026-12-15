@@ -124,8 +124,9 @@ The workflow [Plugin Conversion Test](.github/workflows/conversion-test.yml) run
 In pull requests, only plugins that are added or whose entry was changed are tested. If a pull request only changes the
 test itself, it is checked with a single plugin.
 
-The test jobs don't fail if a plugin fails, the results are only reflected in the report. The report is shown in the
-summary of the workflow run and is available as artifact. The test can also be run locally:
+In pull requests, the test job of a plugin fails if the plugin can't be installed, a conversion fails or produces no
+output, or network communication is detected. In scheduled and manual runs, failing plugins are only reflected in the
+report. The report is shown in the summary of the workflow run and is available as artifact. The test can also be run locally:
 
 ```bash
 git clone https://github.com/SigmaHQ/sigma.git

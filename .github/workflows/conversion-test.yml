@@ -100,12 +100,15 @@ jobs:
         run: |
           rules=()
           for d in $RULE_DIRS; do rules+=("sigma/$d"); done
+          # Failing plugins only fail the job in pull requests, otherwise they are only reported.
+          options=()
+          if [ "$GITHUB_EVENT_NAME" != "pull_request" ]; then options+=(--no-fail); fi
           python directory/conversion_test/run_plugin_test.py "${{ matrix.plugin }}" "${rules[@]}" \
             --directory directory/pySigma-plugins-v1.json \
             --sigma-cli "$SIGMA_CLI" \
             --work-dir "$RUNNER_TEMP/work" \
             --results-dir results \
-            --no-fail
+            "${options[@]}"
       - name: Upload results
         if: always()
         uses: actions/upload-artifact@v4
