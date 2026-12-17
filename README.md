@@ -126,6 +126,11 @@ The workflow [Plugin Conversion Test](.github/workflows/conversion-test.yml) run
 4. A conversion is successful if Sigma CLI doesn't fail and produces output on standard output or as file. Further, it
    is checked if any network communication takes place during conversion with strace and a Python audit hook.
 
+Some plugins require backend options to convert at all, e.g. the AWS region for the table names of the Athena Security
+Lake pipeline. These options are configured per plugin, target and pipeline in
+[`conversion_test/backend_options.json`](conversion_test/backend_options.json) and passed with `-O key=value` to the
+matching conversions. In pull requests, plugins whose backend options are changed are tested, too.
+
 Each plugin is rated with a grade from A to F based on the converted rules (coverage), failed backend/pipeline
 combinations and the conversion performance relative to a baseline conversion with pySigma's test backend. Network
 communication limits the grade to D. The rating is described in [`conversion_test/rating.py`](conversion_test/rating.py).
