@@ -175,6 +175,7 @@ def main():
     out.append("## Results\n")
     out.append(
         "Converted rules are the percentage of all rule files that were not reported as failed by Sigma CLI. "
+        "Backend options required by a plugin (`conversion_test/backend_options.json`) are shown with the pipeline. "
         "Pipeline-only plugins are tested with pySigma's built-in test backend (`text_query_test`).\n"
     )
     out.append("| Plugin | State | Version | Target | Pipeline | Result | Converted rules | Network | Duration | Score |")
@@ -193,8 +194,13 @@ def main():
             duration = f"{c['duration']:.0f} s"
             if c.get("performance_ratio") is not None:
                 duration += f" ({c['performance_ratio']:.2f}×)"
+            pipeline_cell = cell(pipeline) if not c["pipeline"] else "`" + cell(pipeline) + "`"
+            if c.get("backend_options"):
+                pipeline_cell += " " + " ".join(
+                    f"`-O {cell(k)}={cell(v)}`" for k, v in c["backend_options"].items()
+                )
             out.append(
-                f"| **{cell(plugin_id)}** | {r['state']} | {cell(version)} | `{cell(c['target'])}` | {cell(pipeline) if not c['pipeline'] else '`' + cell(pipeline) + '`'} "
+                f"| **{cell(plugin_id)}** | {r['state']} | {cell(version)} | `{cell(c['target'])}` | {pipeline_cell} "
                 f"| {STATUS_ICONS.get(c['status'], c['status'])} | {percent} | {network_cell(c)} | {duration} | {c['score']:.0f} |"
             )
     out.append("")

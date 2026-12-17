@@ -1,0 +1,12 @@
+{
+    "_comment": "Backend options passed with -O key=value to sigma convert, per plugin id. Each entry applies to the combinations matching its optional target and pipeline (an omitted key matches all). Only options the plugin requires to convert at all belong here.",
+    "athena": [
+        {
+            "pipeline": "athena_security_lake_table_name",
+            "options": {
+                "aws_table_region": "us-east-1"
+            },
+            "reason": "The Security Lake table name pipeline requires the AWS region of the tables."
+        }
+    ]
+}

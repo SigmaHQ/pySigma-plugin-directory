@@ -57,6 +57,9 @@ jobs:
             git fetch --quiet --depth=1 origin "$BASE_SHA"
             git show "$BASE_SHA:pySigma-plugins-v1.json" > "$RUNNER_TEMP/base-directory.json" || true
             args+=(--base-directory "$RUNNER_TEMP/base-directory.json" --smoke-test splunk)
+            # Plugins whose backend options changed are tested, too.
+            git show "$BASE_SHA:conversion_test/backend_options.json" > "$RUNNER_TEMP/base-backend-options.json" || true
+            args+=(--backend-options conversion_test/backend_options.json --base-backend-options "$RUNNER_TEMP/base-backend-options.json")
             if git diff --quiet "$BASE_SHA" HEAD -- conversion_test .github/workflows/conversion-test.yml; then
               echo "Conversion test unchanged"
             else

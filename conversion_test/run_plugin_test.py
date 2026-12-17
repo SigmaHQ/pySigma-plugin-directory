@@ -69,6 +69,26 @@ def truncate(path: pathlib.Path, limit: int = 1024 * 1024) -> None:
     path.write_bytes(head + f"\n\n[... {size - limit} bytes truncated ...]\n\n".encode() + end)
 
 
+def load_backend_options(path, plugin_id: str) -> list:
+    """Return the backend option entries of a plugin from the backend options file."""
+    if not path or not pathlib.Path(path).exists():
+        return []
+    with open(path, "rt", encoding="utf-8") as f:
+        return json.load(f).get(plugin_id, [])
+
+
+def backend_options_for(entries: list, target: str, pipeline) -> dict:
+    """Merge the options of all entries matching target and pipeline (omitted keys match all)."""
+    options = {}
+    for entry in entries:
+        if "target" in entry and entry["target"] != target:
+            continue
+        if "pipeline" in entry and entry["pipeline"] != pipeline:
+            continue
+        options.update(entry.get("options", {}))
+    return options
+
+
 def count_rules(inputs) -> set:
     rules = set()
     for path in inputs:
@@ -320,6 +340,11 @@ class PluginTest:
                 return []
             for p in sorted(pipelines):
                 combos.append({"target": test_target, "pipeline": p, "disable_pipeline_check": True, "test_backend": True})
+        option_entries = load_backend_options(self.args.backend_options, self.plugin["id"])
+        for combo in combos:
+            options = backend_options_for(option_entries, combo["target"], combo["pipeline"])
+            if options:
+                combo["backend_options"] = options
         return combos
 
     def test_backend_target(self):
@@ -387,6 +412,8 @@ class PluginTest:
             cmd += ["-p", combo["pipeline"]]
         if combo.get("without_pipeline"):
             cmd.append("--without-pipeline")
+        for key, value in combo.get("backend_options", {}).items():
+            cmd += ["-O", f"{key}={value}"]
         if combo.get("disable_pipeline_check"):
             cmd.append("--disable-pipeline-check")
         cmd += self.inputs
@@ -491,6 +518,11 @@ def main():
     parser.add_argument("rules", nargs="+", help="Sigma rule files or directories")
     parser.add_argument("--directory", default=str(HERE.parent / "pySigma-plugins-v1.json"), help="Plugin directory file")
     parser.add_argument("--sigma-cli", default="sigma-cli", help="pip requirement specifier for Sigma CLI")
+    parser.add_argument(
+        "--backend-options",
+        default=str(HERE / "backend_options.json"),
+        help="JSON file with backend options per plugin, target and pipeline",
+    )
     parser.add_argument("--work-dir", default="work", help="Directory for virtual environments")
     parser.add_argument("--results-dir", default="results", help="Directory for results and logs")
     parser.add_argument("--timeout", type=int, default=1800, help="Timeout per conversion in seconds")

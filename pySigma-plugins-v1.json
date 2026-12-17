@@ -450,8 +450,8 @@
             "type": "backend",
             "description": "Amazon Athena backend for conversion into SQL queries, including correlation rules",
             "package": "pySigma-backend-athena",
-            "project-url": "https://github.com/nsmithuk/pySigma-backend-athena",
-            "report-issue-url": "https://github.com/nsmithuk/pySigma-backend-athena/issues/new",
+            "project-url": "https://github.com/SigmaHQ/pySigma-backend-athena",
+            "report-issue-url": "https://github.com/SigmaHQ/pySigma-backend-athena/issues/new",
             "state": "testing",
             "capabilities": [
                 "event_count_correlation_conversion",
